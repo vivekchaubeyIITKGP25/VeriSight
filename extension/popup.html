@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeriSight Extension</title>
+  <script>
+    (function () {
+      try {
+        var key = "vs_theme";
+        var stored = localStorage.getItem(key);
+        var theme = stored === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="icon" href="../assets/verisight-eye.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="popup-shell">
+    <div class="popup-topbar">
+      <div class="popup-brand">
+        <span class="popup-brandmark" aria-hidden="true">
+          <svg class="popup-brand-eye" viewBox="0 0 128 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M9 44.5C19.5 30.2 34.6 18 58 18C80.4 18 100.3 28.9 118 44.5C100.3 60.1 80.4 71 58 71C38.9 71 23.9 62.7 12.1 49.8"
+              stroke="currentColor"
+              stroke-width="10"
+              stroke-linecap="square"
+              stroke-linejoin="miter"
+            />
+            <circle cx="60.5" cy="44.5" r="14.5" stroke="currentColor" stroke-width="10" />
+          </svg>
+        </span>
+        <p class="eyebrow">VeriSight</p>
+      </div>
+      <div class="theme-toggle" role="group" aria-label="Theme mode">
+        <button class="theme-btn" type="button" data-theme-choice="light">Light</button>
+        <button class="theme-btn" type="button" data-theme-choice="dark">Dark</button>
+      </div>
+    </div>
+    <h1>Fake Content Detection Assistant</h1>
+    <p class="subcopy">
+      Analyze the current page, use the right-click menu on an image or video, or open the full verification console.
+    </p>
+
+    <button class="primary-btn" id="analyze-page-btn">Analyze Current Page</button>
+    <button class="ghost-btn" id="open-console-btn">Open Full Console</button>
+
+    <div class="tip-card">
+      <strong>Best workflow</strong>
+      <p>Right-click an image or video and choose <em>Analyze Media with VeriSight</em> for the fastest source-aware check.</p>
+    </div>
+
+    <div class="status" id="status-text">Ready.</div>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

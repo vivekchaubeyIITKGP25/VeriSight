@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "VeriSight",
+  "version": "1.0.0",
+  "description": "Media authenticity checker for images, video links, and suspicious posts.",
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "VeriSight",
+    "default_popup": "extension/popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "css/style.css",
+        "js/app.js",
+        "index.html"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

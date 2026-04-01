@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeriSight | Media Authenticity Scanner</title>
+  <script>
+    (function () {
+      try {
+        var key = "vs_theme";
+        var stored = localStorage.getItem(key);
+        var theme = stored === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="icon" href="assets/verisight-eye.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="scanline-overlay"></div>
+  <div class="noise-overlay"></div>
+
+  <header class="site-header">
+    <div class="brand-block">
+      <div class="logo-mark" aria-hidden="true">
+        <svg class="logo-eye" viewBox="0 0 128 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M9 44.5C19.5 30.2 34.6 18 58 18C80.4 18 100.3 28.9 118 44.5C100.3 60.1 80.4 71 58 71C38.9 71 23.9 62.7 12.1 49.8"
+            stroke="currentColor"
+            stroke-width="10"
+            stroke-linecap="square"
+            stroke-linejoin="miter"
+          />
+          <circle cx="60.5" cy="44.5" r="14.5" stroke="currentColor" stroke-width="10" />
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">VeriSight</div>
+        <div class="logo-subtext">Media Authenticity Scanner</div>
+      </div>
+    </div>
+
+    <nav class="top-nav">
+      <a href="#" class="nav-link active" data-tab="image">Media Upload</a>
+      <a href="#" class="nav-link" data-tab="video">Link Check</a>
+      <a href="#" class="nav-link" data-tab="text">Message Check</a>
+    </nav>
+
+    <div class="header-tools">
+      <div class="theme-toggle" role="group" aria-label="Theme mode">
+        <button class="theme-btn" type="button" data-theme-choice="light">Light</button>
+        <button class="theme-btn" type="button" data-theme-choice="dark">Dark</button>
+      </div>
+
+      <div class="api-status">
+        <span class="status-dot"></span>
+        <span id="api-status-text">CHECKING RUNTIME</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section class="scanner-shell">
+      <div class="scanner-header">
+        <div>
+          <p class="eyebrow">Trusted Media Verification</p>
+          <h1>Detect deepfakes, edits, repost risk, and synthetic media with one clean workspace.</h1>
+          <p class="scanner-subcopy">
+            Upload an image, inspect a suspicious video link, or paste a forwarded message. VeriSight keeps the workflow calm, explainable, and ready for real product use.
+          </p>
+        </div>
+
+        <div class="scanner-actions">
+          <button class="btn-secondary" onclick="loadDemoCase('text')">Load Demo Message</button>
+          <button class="btn-secondary" onclick="loadDemoCase('video')">Load Demo Link</button>
+          <button class="btn-secondary" onclick="showApiModal()">Backend Settings</button>
+        </div>
+      </div>
+
+      <div class="runtime-banner">
+        <div class="runtime-copyblock">
+          <span class="runtime-pill" id="runtime-pill">BROWSER LOCAL</span>
+          <h3 id="runtime-banner-title">Local analysis is ready.</h3>
+          <p id="runtime-banner-copy">Open VeriSight through the FastAPI backend or add a backend URL to enable secure server-side reasoning.</p>
+        </div>
+      </div>
+
+      <div class="input-workspace">
+        <div class="workspace-summary">
+          <div class="summary-card">
+            <span class="summary-label">Scans</span>
+            <span class="summary-value" id="scans-count">0</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Models</span>
+            <span class="summary-value">4 lanes</span>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Modes</span>
+            <span class="summary-value">Local / Backend</span>
+          </div>
+        </div>
+
+        <section class="input-card">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Input</p>
+              <h2>Analyze suspicious content</h2>
+            </div>
+            <p class="panel-note">Compact like an extension, expandable like a full review console.</p>
+          </div>
+
+          <div class="tab-panel active" id="tab-image">
+            <div class="upload-zone" id="upload-zone">
+              <input type="file" id="file-input" accept="image/*" hidden />
+              <div class="upload-inner">
+                <div class="upload-icon">＋</div>
+                <p class="upload-label">Drag & drop media</p>
+                <p class="upload-sub">Upload screenshots, profile photos, memes, or compressed social media images.</p>
+                <p class="upload-sub">or <button class="btn-link" onclick="document.getElementById('file-input').click()">choose a file</button></p>
+                <p class="upload-formats">JPG · PNG · WEBP · GIF · up to 20MB</p>
+              </div>
+            </div>
+
+            <div class="preview-zone" id="preview-zone" style="display:none">
+              <div class="preview-header">
+                <span class="preview-label">Loaded Media</span>
+                <button class="btn-ghost" id="clear-btn">Reset</button>
+              </div>
+              <img id="preview-img" alt="Preview" />
+              <div class="image-meta" id="image-meta"></div>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tab-video">
+            <label class="url-label">Paste video or social media link</label>
+            <div class="url-row">
+              <input type="text" id="video-url" placeholder="https://youtube.com/watch?v=... or https://x.com/..." class="url-input" />
+            </div>
+            <p class="url-hint">Useful for repost detection, source traceability, and context-aware link risk analysis.</p>
+            <div class="quick-row">
+              <button class="btn-example" onclick="loadDemoCase('video')">Suspicious repost</button>
+              <button class="btn-example" onclick="document.getElementById('video-url').value='https://www.youtube.com/watch?v=dQw4w9WgXcQ'">Stable source</button>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tab-text">
+            <label class="url-label">Paste forwarded message or post</label>
+            <textarea id="text-input" placeholder="Paste a forwarded WhatsApp message, suspicious caption, tweet, or short article excerpt." rows="8"></textarea>
+            <div class="text-meta">
+              <span id="char-count">0</span> characters
+            </div>
+            <div class="quick-row top-gap">
+              <button class="btn-example" onclick="loadDemoCase('text')">Forwarded rumor</button>
+              <button class="btn-example" onclick="document.getElementById('text-input').value='According to the city emergency office bulletin published at 8:15 PM, train services on Line 2 are delayed for weather-related inspection. Updates are available on the official transit account.'; document.getElementById('char-count').textContent=document.getElementById('text-input').value.length;">Grounded update</button>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button class="btn-analyze" id="analyze-btn" onclick="startAnalysis()">
+              <span class="btn-text">Analyze Now</span>
+            </button>
+            <p class="action-hint">VeriSight will use the backend if available, then gracefully fall back to local analysis.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="loading-section" id="loading-section" style="display:none">
+      <div class="loading-skeleton-grid">
+        <div class="skeleton skeleton-result"></div>
+        <div class="skeleton skeleton-side"></div>
+        <div class="skeleton skeleton-model"></div>
+        <div class="skeleton skeleton-model"></div>
+        <div class="skeleton skeleton-model"></div>
+      </div>
+      <div class="loading-stages">
+        <div class="stage active" id="stage-1">◉ SIGNAL ENGINE — Extracting local forensic indicators</div>
+        <div class="stage" id="stage-2">◎ PROVENANCE ENGINE — Scoring source transparency and chain-of-custody</div>
+        <div class="stage" id="stage-3">◎ REASONING ENGINE — Running semantic review and conflict analysis</div>
+        <div class="stage" id="stage-4">◎ FUSION ENGINE — Finalizing verdict, confidence, and response plan</div>
+      </div>
+    </section>
+
+    <section class="result-section" id="result-section" style="display:none">
+      <div class="result-header">
+        <div>
+          <p class="eyebrow">Result</p>
+          <h2>Authenticity decision</h2>
+        </div>
+        <button class="btn-ghost" onclick="resetAnalysis()">New Check</button>
+      </div>
+
+      <div class="verdict-card" id="verdict-card">
+        <div class="verdict-badge" id="verdict-badge">—</div>
+        <div class="verdict-info">
+          <div class="verdict-label">Status</div>
+          <div class="verdict-title" id="verdict-title">—</div>
+          <div class="verdict-subtitle" id="verdict-subtitle">—</div>
+        </div>
+        <div class="confidence-block">
+          <div class="confidence-label">Confidence score</div>
+          <div class="confidence-num" id="confidence-num">—%</div>
+          <div class="confidence-bar-wrap">
+            <div class="confidence-bar" id="confidence-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-grid" id="metric-grid"></div>
+
+      <div class="insight-layout">
+        <article class="surface-card comparison-card">
+          <div class="card-head">
+            <div>
+              <p class="mini-label">Media Preview</p>
+              <h3 id="comparison-title">Original vs analyzed</h3>
+            </div>
+            <span class="card-chip" id="compare-caption">Manipulation zones highlight</span>
+          </div>
+
+          <div class="comparison-grid" id="comparison-grid">
+            <div class="compare-pane">
+              <span class="compare-label">Original</span>
+              <img id="compare-original" alt="Original preview" />
+            </div>
+            <div class="compare-pane">
+              <span class="compare-label">Analyzed</span>
+              <canvas id="compare-analyzed"></canvas>
+              <div class="compare-placeholder" id="compare-empty">Result overlays appear here for image-based scans.</div>
+            </div>
+          </div>
+        </article>
+
+        <div class="insight-column">
+          <article class="surface-card trace-card">
+            <div class="card-head">
+              <div>
+                <p class="mini-label">Trace</p>
+                <h3>Origin timeline</h3>
+              </div>
+            </div>
+            <div class="trace-list" id="trace-list"></div>
+          </article>
+
+          <article class="surface-card risk-card">
+            <div class="card-head">
+              <div>
+                <p class="mini-label">Risk Indicators</p>
+                <h3>Why this result?</h3>
+              </div>
+            </div>
+            <div class="risk-list" id="risk-list"></div>
+          </article>
+        </div>
+      </div>
+
+      <article class="surface-card models-panel">
+        <div class="card-head">
+          <div>
+            <p class="mini-label">Model Breakdown</p>
+            <h3>Multi-model evidence</h3>
+          </div>
+        </div>
+        <div class="models-grid" id="models-grid"></div>
+      </article>
+
+      <div class="detail-panel">
+        <div class="detail-tabs">
+          <button class="detail-tab active" data-dtab="analysis">Overview</button>
+          <button class="detail-tab" data-dtab="artifacts">Indicators</button>
+          <button class="detail-tab" data-dtab="recommendation">Next Steps</button>
+        </div>
+        <div class="detail-content">
+          <div class="detail-pane active" id="dpane-analysis">
+            <div class="detail-text" id="analysis-text">—</div>
+          </div>
+          <div class="detail-pane" id="dpane-artifacts">
+            <div class="artifacts-list" id="artifacts-list">—</div>
+          </div>
+          <div class="detail-pane" id="dpane-recommendation">
+            <div class="detail-text" id="recommendation-text">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="share-bar">
+        <button class="btn-share" onclick="copyReport()">View Full Report</button>
+        <button class="btn-share" onclick="downloadReport()">Share Verification</button>
+        <button class="btn-share btn-share-danger" onclick="copyReport()">Report Fake</button>
+      </div>
+    </section>
+
+    <details class="history-section" id="history-shell" open>
+      <summary class="history-summary">
+        <div>
+          <p class="mini-label">History</p>
+          <h3>Recent scans</h3>
+        </div>
+        <div class="history-actions">
+          <button class="btn-ghost history-clear" onclick="clearHistory(event)">Delete History</button>
+          <span class="history-toggle-text">Collapse</span>
+        </div>
+      </summary>
+      <div class="history-list" id="history-list">
+        <p class="empty-history">No checks yet. Run your first scan to build verification history.</p>
+      </div>
+    </details>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="footer-logo-wrap" aria-hidden="true">
+          <svg class="footer-logo-eye" viewBox="0 0 128 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M9 44.5C19.5 30.2 34.6 18 58 18C80.4 18 100.3 28.9 118 44.5C100.3 60.1 80.4 71 58 71C38.9 71 23.9 62.7 12.1 49.8"
+              stroke="currentColor"
+              stroke-width="10"
+              stroke-linecap="square"
+              stroke-linejoin="miter"
+            />
+            <circle cx="60.5" cy="44.5" r="14.5" stroke="currentColor" stroke-width="10" />
+          </svg>
+        </span>
+        <span>VeriSight</span>
+      </div>
+      <p class="footer-text">Results are probabilistic and should support verification, not replace human review.</p>
+      <button class="footer-link" onclick="showApiModal()">Backend Settings</button>
+    </div>
+  </footer>
+
+  <div class="modal-overlay" id="api-modal" style="display:none">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Backend Settings</h3>
+        <button class="btn-ghost" onclick="closeApiModal()">Close</button>
+      </div>
+      <div class="modal-body">
+        <label class="url-label">Backend URL</label>
+        <input type="text" id="backend-url-input" placeholder="http://127.0.0.1:8000" class="url-input" />
+        <p class="url-hint">Leave empty if VeriSight is served from the backend directly. Set it manually when the frontend and API live on different ports.</p>
+
+        <label class="url-label top-gap">Preferred Reasoning Model</label>
+        <input type="text" id="api-model-input" placeholder="gpt-4.1-mini" class="url-input" />
+        <p class="url-hint">The browser stores only the backend URL and preferred model. Keep provider credentials on the backend.</p>
+        <p class="modal-note">Run the full app with <code>uvicorn backend.server:app --reload</code>.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-analyze modal-save" onclick="saveSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
